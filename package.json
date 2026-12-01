@@ -69,7 +69,7 @@
     "@typescript-eslint/parser": "3.0.2",
     "eslint": "7.1.0",
     "eslint-config-prettier": "^6.10.0",
-    "eslint-plugin-import": "^2.20.1",
+    "eslint-plugin-import": "^2.32.0",
     "jest": "30.5.2",
     "prettier": "3.9.10",
     "supertest": "7.3.1",
