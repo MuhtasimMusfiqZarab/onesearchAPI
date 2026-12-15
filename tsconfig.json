@@ -18,5 +18,6 @@
     "rootDir": "./src",
     "baseUrl": "./",
     "incremental": true
-  }
+  },
+  "include": ["src/**/*"]
 }
