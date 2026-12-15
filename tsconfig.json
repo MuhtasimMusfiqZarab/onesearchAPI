@@ -1,6 +1,7 @@
 {
   "compilerOptions": {
     "module": "commonjs",
+    "moduleResolution": "node",
     "skipLibCheck": true,
     "strictPropertyInitialization": false,
     "useUnknownInCatchVariables": false,
