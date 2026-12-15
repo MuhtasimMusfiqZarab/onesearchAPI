@@ -13,7 +13,7 @@ function askForConfirmation() {
 
   return new Promise(resolve => {
     interface.question(
-      `This will permanently remove all objects in the public schema. Type "${confirmationText}" to continue: `,
+      `This will permanently remove application tables and migration history from the public schema, while preserving platform tables. Type "${confirmationText}" to continue: `,
       answer => {
         interface.close();
         resolve(answer === confirmationText);
@@ -38,8 +38,23 @@ async function dropAllTables() {
 
   try {
     await client.connect();
-    await client.query('DROP SCHEMA public CASCADE; CREATE SCHEMA public;');
-    console.log('All objects in the public schema were dropped.');
+    await client.query(`
+      DROP TABLE IF EXISTS
+        "public"."user_youtube",
+        "public"."user_linkedin",
+        "public"."payment",
+        "public"."request",
+        "public"."review",
+        "public"."user",
+        "public"."profile",
+        "public"."youtube",
+        "public"."linkedin",
+        "public"."google",
+        "public"."migrations"
+    `);
+    console.log(
+      'Application tables and migration history were dropped; other public-schema objects were preserved.',
+    );
   } finally {
     await client.end();
   }
