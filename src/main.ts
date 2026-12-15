@@ -1,8 +1,12 @@
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module';
 import { ValidationPipe } from '@nestjs/common';
+import type { INestApplication } from '@nestjs/common';
 import { SwaggerModule, DocumentBuilder } from '@nestjs/swagger';
 import { addGraphqlSwaggerDocumentation } from './graphql.swagger';
+import type { IncomingMessage, ServerResponse } from 'http';
+
+let appPromise: Promise<INestApplication> | undefined;
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
@@ -26,6 +30,25 @@ async function bootstrap() {
   app.useGlobalPipes(new ValidationPipe());
   app.enableCors();
 
-  await app.listen(process.env.PORT || 5000);
+  await app.init();
+  return app;
 }
-bootstrap();
+
+function getApp() {
+  appPromise ??= bootstrap();
+  return appPromise;
+}
+
+export async function handler(
+  request: IncomingMessage,
+  response: ServerResponse,
+): Promise<void> {
+  const app = await getApp();
+  app.getHttpAdapter().getInstance()(request, response);
+}
+
+export default handler;
+
+if (!process.env.VERCEL) {
+  getApp().then(app => app.listen(Number(process.env.PORT) || 5000));
+}

@@ -13,7 +13,7 @@ function askForConfirmation() {
 
   return new Promise(resolve => {
     interface.question(
-      `This will permanently remove application tables and migration history from the public schema, while preserving platform tables. Type "${confirmationText}" to continue: `,
+      `This will permanently remove application tables, migration history, and enum types from the public schema while preserving platform tables. Type "${confirmationText}" to continue: `,
       answer => {
         interface.close();
         resolve(answer === confirmationText);
@@ -52,8 +52,12 @@ async function dropAllTables() {
         "public"."google",
         "public"."migrations"
     `);
+    await client.query(`
+      DROP TYPE IF EXISTS "public"."request_status_enum";
+      DROP TYPE IF EXISTS "public"."user_accessrole_enum";
+    `);
     console.log(
-      'Application tables and migration history were dropped; other public-schema objects were preserved.',
+      'Application tables, migration history, and enum types were dropped; other public-schema objects were preserved.',
     );
   } finally {
     await client.end();
