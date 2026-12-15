@@ -137,7 +137,7 @@ npm run test:e2e
 
 ## GraphQL API
 
-The GraphQL server runs at `http://localhost:5000/graphql` with Apollo's local landing page enabled in development.
+The GraphQL endpoint and GraphiQL browser IDE are available at `http://localhost:5000/graphql` in development and at `/graphql` on the deployed service.
 
 ### Seed YouTube Channels
 

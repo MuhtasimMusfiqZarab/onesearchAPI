@@ -37,6 +37,7 @@ const modules = [
     ConfigModule.forRoot(),
     GraphQLModule.forRoot<ApolloDriverConfig>({
       driver: ApolloDriver,
+      graphiql: true,
       autoSchemaFile:
         process.env.NODE_ENV === 'production' || process.env.VERCEL === '1'
           ? true
