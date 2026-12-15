@@ -16,7 +16,7 @@ import { BulkLinkedinInput, GetLinkedinProfileInput } from './linkedin.input';
 import { UserLinkedinType } from './linkedin.type';
 import { UserLinkedinInput } from './linkedin.input';
 
-import { UserService } from 'src/user/user.service';
+import { UserService } from '../user/user.service';
 
 @Resolver(() => LinkedinBasicType)
 export class LinkedinResolver {

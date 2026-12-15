@@ -1,7 +1,7 @@
 import { ObjectType, Field, Int, ID } from '@nestjs/graphql';
 import { ExtendedBaseEntity } from '../config/_base.entity';
 
-import { UserType } from 'src/user/user.type';
+import { UserType } from '../user/user.type';
 
 @ObjectType()
 export class LinkedinBasicType extends ExtendedBaseEntity {

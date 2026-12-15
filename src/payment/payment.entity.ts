@@ -1,6 +1,6 @@
 import { Entity, Column, ManyToOne, Relation } from 'typeorm';
 import { ExtendedBaseEntity } from '../config/_base.entity';
-import User from 'src/user/user.entity';
+import User from '../user/user.entity';
 
 @Entity()
 export default class Payment extends ExtendedBaseEntity {

@@ -1,14 +1,14 @@
 import { ObjectType, Field, Int, ID } from '@nestjs/graphql';
 import { ExtendedBaseEntity } from '../config/_base.entity';
 import { AuthProvider, UserAccessRole } from './user.enum';
-import { ProfileType } from 'src/profile/profile.type';
-import { YoutubeType } from 'src/youtube/youtube.type';
-import { PaymentType } from 'src/payment/payment.type';
-import { RequestType } from 'src/request/request.type';
+import { ProfileType } from '../profile/profile.type';
+import { YoutubeType } from '../youtube/youtube.type';
+import { PaymentType } from '../payment/payment.type';
+import { RequestType } from '../request/request.type';
 
-import { LinkedinBasicType } from 'src/linkedin/linkedin.type';
-import { YoutubeBasicType } from 'src/youtube/youtube.type';
-import { ReviewType } from 'src/review/review.type';
+import { LinkedinBasicType } from '../linkedin/linkedin.type';
+import { YoutubeBasicType } from '../youtube/youtube.type';
+import { ReviewType } from '../review/review.type';
 
 @ObjectType()
 export class UserType extends ExtendedBaseEntity {

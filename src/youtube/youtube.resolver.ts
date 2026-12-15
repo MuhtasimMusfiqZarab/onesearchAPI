@@ -7,7 +7,7 @@ import {
   LocationsType,
 } from './youtube.type';
 
-import { AuthGuard, AdminGuard } from 'src/shared/guards/user.guard';
+import { AuthGuard, AdminGuard } from '../shared/guards/user.guard';
 import { UseGuards } from '@nestjs/common';
 
 import {
@@ -17,8 +17,8 @@ import {
 } from './youtube.input';
 import { YoutubeType, UserYoutubeType } from './youtube.type';
 
-import { UserService } from 'src/user/user.service';
-import { CurrentUser } from 'src/shared/decorators/current-user.decorator';
+import { UserService } from '../user/user.service';
+import { CurrentUser } from '../shared/decorators/current-user.decorator';
 
 @Resolver(() => YoutubeBasicType)
 export class YoutubeResolver {

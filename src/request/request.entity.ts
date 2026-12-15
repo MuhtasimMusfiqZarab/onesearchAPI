@@ -3,7 +3,7 @@ import { ExtendedBaseEntity } from '../config/_base.entity';
 
 import { RequestStatusEnum } from './request.enum';
 
-import User from 'src/user/user.entity';
+import User from '../user/user.entity';
 
 @Entity()
 export default class Request extends ExtendedBaseEntity {

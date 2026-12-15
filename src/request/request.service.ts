@@ -17,7 +17,7 @@ import {
 import { isValidString } from '../utils/validation';
 import { defaultOrder } from '../utils/query';
 
-import { UserService } from 'src/user/user.service';
+import { UserService } from '../user/user.service';
 
 @Injectable()
 export class RequestService {

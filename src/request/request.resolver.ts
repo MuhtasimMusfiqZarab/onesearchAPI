@@ -9,7 +9,7 @@ import {
   RequestStatusType,
 } from './request.type';
 
-import { AuthGuard, AdminGuard } from 'src/shared/guards/user.guard';
+import { AuthGuard, AdminGuard } from '../shared/guards/user.guard';
 import { UseGuards } from '@nestjs/common';
 import { GetRequestInput, AddRequestInput } from './request.input';
 

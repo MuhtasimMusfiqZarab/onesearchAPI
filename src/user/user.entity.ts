@@ -11,12 +11,12 @@ import {
 import { ExtendedBaseEntity } from '../config/_base.entity';
 import { UserAccessRole } from './user.enum';
 
-import Profile from 'src/profile/profile.entity';
-import Payment from 'src/payment/payment.entity';
-import Request from 'src/request/request.entity';
-import Youtube from 'src/youtube/youtube.entity';
-import Linkedin from 'src/linkedin/linkedin.entity';
-import Review from 'src/review/review.entity';
+import Profile from '../profile/profile.entity';
+import Payment from '../payment/payment.entity';
+import Request from '../request/request.entity';
+import Youtube from '../youtube/youtube.entity';
+import Linkedin from '../linkedin/linkedin.entity';
+import Review from '../review/review.entity';
 
 @Entity()
 export default class User extends ExtendedBaseEntity {
