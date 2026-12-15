@@ -289,6 +289,8 @@ mutation {
 
 The application uses TypeORM with PostgreSQL. Key entities:
 
+Automatic schema synchronization is disabled in production and on Vercel to avoid concurrent server instances trying to create the same tables. Apply schema changes before deploying; keep the existing production schema in sync through reviewed database migrations.
+
 - **User:** Core user account with OAuth info, access role, and credits
 - **Profile:** Extended user profile (phone, city, country, credit balance)
 - **Youtube:** YouTube channel metadata with bulk import capability
