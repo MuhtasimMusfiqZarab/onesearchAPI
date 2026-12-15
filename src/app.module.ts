@@ -49,6 +49,8 @@ const modules = [
       database: process.env.DB_NAME,
       autoLoadEntities: true,
       synchronize: true,
+      ssl:
+        process.env.DB_SSL === 'true' ? { rejectUnauthorized: false } : false,
     }),
   ],
 })
