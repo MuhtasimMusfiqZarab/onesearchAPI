@@ -5,30 +5,47 @@ const { Client } = require('pg');
 
 const CHANNEL_COUNT = 1000;
 const BATCH_SIZE = 100;
-const categories = [
-  'Music',
-  'Gaming',
-  'Education',
-  'Lifestyle',
-  'Technology',
-  'Comedy',
-  'Travel',
-  'Food',
-  'News',
-  'Fitness',
-];
-
-const locations = [
-  'United States',
-  'Canada',
-  'United Kingdom',
-  'India',
-  'Brazil',
-  'Germany',
-  'Australia',
-  'Japan',
-  'South Africa',
-  'France',
+const channelCategories = [
+  {
+    category: 'Music',
+    topics: ['acoustic covers', 'music production', 'live sessions'],
+  },
+  {
+    category: 'Gaming',
+    topics: ['indie games', 'game reviews', 'co-op playthroughs'],
+  },
+  {
+    category: 'Education',
+    topics: ['study tips', 'science explainers', 'learning strategies'],
+  },
+  {
+    category: 'People & Blogs',
+    topics: ['daily routines', 'personal stories', 'city life'],
+  },
+  {
+    category: 'Entertainment',
+    topics: ['sketch comedy', 'pop culture', 'movie reviews'],
+  },
+  {
+    category: 'Science & Technology',
+    topics: ['new gadgets', 'software tutorials', 'tech explainers'],
+  },
+  {
+    category: 'Howto & Style',
+    topics: ['DIY projects', 'style guides', 'home makeovers'],
+  },
+  {
+    category: 'Travel & Events',
+    topics: ['weekend trips', 'travel guides', 'local discoveries'],
+  },
+  {
+    category: 'Food',
+    topics: ['easy recipes', 'home cooking', 'restaurant reviews'],
+  },
+  {
+    category: 'Sports',
+    topics: ['training routines', 'match analysis', 'outdoor challenges'],
+  },
 ];
 
 const columns = [
@@ -66,38 +83,68 @@ function createUuid() {
   )}-${hex.slice(16, 20)}-${hex.slice(20)}`;
 }
 
-function createSeedChannels() {
-  const runId = createUuid().replace(/-/g, '');
+function createSeedChannels(faker) {
   const now = new Date();
 
   return Array.from({ length: CHANNEL_COUNT }, (_, index) => {
     const number = index + 1;
-    const channelName = `Seed Creator ${String(number).padStart(4, '0')}`;
-    const handle = `seedcreator${number}`;
-    const subscribers = number * 12000;
-    const channelUrl = `https://www.youtube.com/channel/UC${runId.slice(
-      0,
-      20,
-    )}${String(number).padStart(4, '0')}`;
+    const creatorName = faker.person.fullName();
+    const firstName = creatorName.split(' ')[0];
+    const { category, topics } = faker.helpers.arrayElement(channelCategories);
+    const topic = faker.helpers.arrayElement(topics);
+    const channelName = faker.helpers.arrayElement([
+      creatorName,
+      `${firstName} ${faker.word.adjective()} ${topic}`,
+      `The ${faker.word.adjective()} ${topic} Studio`,
+      `${firstName}'s ${topic} Journal`,
+    ]);
+    const handleBase = faker.helpers
+      .slugify(channelName)
+      .toLowerCase()
+      .replace(/[^a-z0-9]/g, '')
+      .slice(0, 20);
+    const handle = `${handleBase || 'creator'}${number}`;
+    const emailName = faker.helpers
+      .slugify(creatorName)
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-|-$/g, '');
+    const subscribers = Math.floor(
+      Math.exp(
+        faker.number.float({
+          min: Math.log(100),
+          max: Math.log(5000000),
+        }),
+      ),
+    );
+    const country = faker.location.country();
+    const joinedDate = faker.date.between({
+      from: new Date('2007-05-01T00:00:00.000Z'),
+      to: now,
+    });
+    const description = `${creatorName} shares ${topic} from ${country}. Subscribe for ${faker.word.adjective()} videos, practical tips, and new projects every week.`;
 
     return [
       createUuid(),
-      channelUrl,
-      categories[index % categories.length],
-      JSON.stringify([`creator${number}@seed.example`]),
+      `https://www.youtube.com/@${handle}`,
+      category,
+      JSON.stringify([`${emailName}@example.com`]),
       subscribers,
-      locations[index % locations.length],
+      country,
       channelName,
-      new Date(Date.UTC(2024, 0, 1 + index)),
-      `Synthetic seed channel profile for ${channelName}.`,
+      faker.date.recent({ days: 365 }),
+      description,
       `@${handle}`,
-      `@${handle}`,
+      `@${handle}_yt`,
       handle,
-      `@${handle}`,
-      handle,
-      'Synthetic seed data',
-      '2021',
-      String(subscribers * 18),
+      `@${handle}_clips`,
+      `@${handle}_pins`,
+      `https://example.com/${handle}/links`,
+      `${joinedDate.toLocaleString('en-US', {
+        month: 'long',
+        timeZone: 'UTC',
+      })} ${joinedDate.getUTCFullYear()}`,
+      String(Math.floor(subscribers * faker.number.float({ min: 8, max: 120 }))),
       now,
       null,
       now,
@@ -153,8 +200,9 @@ async function seedYoutube() {
 
   await client.connect();
   try {
+    const { faker } = await import('@faker-js/faker');
     await client.query('BEGIN');
-    const channels = createSeedChannels();
+    const channels = createSeedChannels(faker);
 
     for (let start = 0; start < channels.length; start += BATCH_SIZE) {
       const batch = channels.slice(start, start + BATCH_SIZE);
@@ -177,7 +225,11 @@ async function seedYoutube() {
   }
 }
 
-seedYoutube().catch(error => {
-  console.error('Failed to seed YouTube channels:', error.message);
-  process.exitCode = 1;
-});
+module.exports = { buildInsertQuery, createSeedChannels };
+
+if (require.main === module) {
+  seedYoutube().catch(error => {
+    console.error('Failed to seed YouTube channels:', error.message);
+    process.exitCode = 1;
+  });
+}

@@ -141,7 +141,7 @@ The GraphQL endpoint and GraphiQL browser IDE are available at `http://localhost
 
 ### Seed YouTube Channels
 
-With the YouTube table initialized and database settings configured in `.env`, seed 1,000 synthetic records directly into PostgreSQL. The script inserts batches in a transaction and does not require the API to be running or an admin JWT.
+With the YouTube table initialized and database settings configured in `.env`, seed 1,000 realistic-looking synthetic creator records directly into PostgreSQL. Names, descriptions, categories, locations, and statistics are generated offline with Faker; channel and social handles are mock values, not real accounts. The script inserts batches in a transaction and does not require the API to be running or an admin JWT.
 
 ```bash
 npm run seed:youtube
