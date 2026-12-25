@@ -13,6 +13,7 @@ import { UseGuards } from '@nestjs/common';
 
 import {
   BulkYoutubeInput,
+  GetUnlockedYoutubeChannelsInput,
   GetChannelsInput,
   UserYoutubeInput,
 } from './youtube.input';
@@ -47,6 +48,19 @@ export class YoutubeResolver {
   ): Promise<UnlockedYoutubeType> {
     return this.youtubeService.getUnlockedChannelByUser(id, user.userId);
   }
+
+  @UseGuards(AuthGuard)
+  @Query(() => String)
+  async getUnlockedYoutubeChannelsCsv(
+    @Args('input') input: GetUnlockedYoutubeChannelsInput,
+    @CurrentUser() user: { userId: string },
+  ): Promise<string> {
+    return this.youtubeService.getUnlockedChannelsCsvByUser(
+      input.channelIds,
+      user.userId,
+    );
+  }
+
   //get all channels
   @UseGuards(AuthGuard)
   @Query(() => ChannelsType, { nullable: true })

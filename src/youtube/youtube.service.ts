@@ -20,6 +20,26 @@ import {
 
 import { isValidString } from '../utils/validation';
 
+const YOUTUBE_CSV_COLUMNS = [
+  'id',
+  'channel_name',
+  'channel_url',
+  'socialblade_category',
+  'subscribers',
+  'location',
+  'joined',
+  'views',
+  'timestamp',
+  'description',
+  'bio_email',
+  'instagram',
+  'twitter',
+  'facebook',
+  'tiktok',
+  'pinterest',
+  'others',
+] as const;
+
 @Injectable()
 export class YoutubeService {
   constructor(
@@ -71,6 +91,70 @@ export class YoutubeService {
     }
 
     throw new ForbiddenException('Unlock this channel to view its data');
+  }
+
+  async getUnlockedChannelsByUser(
+    channelIds: string[],
+    userId: string,
+  ): Promise<Youtube[]> {
+    const uniqueIds = [...new Set(channelIds)];
+    if (uniqueIds.length === 0) {
+      return [];
+    }
+
+    const channels = await this.youtubeRepository
+      .createQueryBuilder('youtube')
+      .innerJoin('youtube.users', 'user', 'user.id = :userId', { userId })
+      .where('youtube.id IN (:...channelIds)', { channelIds: uniqueIds })
+      .getMany();
+
+    if (channels.length !== uniqueIds.length) {
+      throw new ForbiddenException(
+        'One or more channels are not unlocked by this user.',
+      );
+    }
+
+    const channelsById = new Map(
+      channels.map(channel => [channel.id, channel]),
+    );
+    const orderedChannels: Youtube[] = [];
+    for (const channelId of uniqueIds) {
+      const channel = channelsById.get(channelId);
+      if (!channel) {
+        throw new ForbiddenException(
+          'One or more channels are not unlocked by this user.',
+        );
+      }
+      orderedChannels.push(channel);
+    }
+
+    return orderedChannels;
+  }
+
+  async getUnlockedChannelsCsvByUser(
+    channelIds: string[],
+    userId: string,
+  ): Promise<string> {
+    const channels = await this.getUnlockedChannelsByUser(channelIds, userId);
+    const rows = channels.map(channel =>
+      YOUTUBE_CSV_COLUMNS.map(column => {
+        const value = channel[column];
+        const cell = Array.isArray(value)
+          ? JSON.stringify(value)
+          : value instanceof Date
+            ? value.toISOString()
+            : value == null
+              ? ''
+              : String(value);
+        const safeCell = /^[\t\r ]*[=+\-@]/.test(cell) ? `'${cell}` : cell;
+        return `"${safeCell.replace(/"/g, '""')}"`;
+      }).join(','),
+    );
+
+    return [
+      YOUTUBE_CSV_COLUMNS.map(column => `"${column}"`).join(','),
+      ...rows,
+    ].join('\r\n');
   }
 
   /**

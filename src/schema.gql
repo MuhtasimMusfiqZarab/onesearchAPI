@@ -166,6 +166,10 @@ input GetReviewInput {
   userId: String
 }
 
+input GetUnlockedYoutubeChannelsInput {
+  channelIds: [String!]!
+}
+
 input GetUserReviewInput {
   limit: Float!
   offset: Float!
@@ -313,6 +317,7 @@ type Query {
   getRequestPlatforms: RequestPlatformsType
   getRequestStatuses: RequestStatusType
   getReview(id: String!): ReviewType
+  getUnlockedYoutubeChannelsCsv(input: GetUnlockedYoutubeChannelsInput!): String!
   getUser(id: String!): UserType!
 }
 

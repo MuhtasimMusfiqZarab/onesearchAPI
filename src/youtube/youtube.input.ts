@@ -1,5 +1,11 @@
 import { Field, InputType } from '@nestjs/graphql';
-import { IsNotEmpty, Max } from 'class-validator';
+import {
+  ArrayNotEmpty,
+  IsArray,
+  IsNotEmpty,
+  IsUUID,
+  Max,
+} from 'class-validator';
 
 @InputType()
 export class BulkYoutubeInput {
@@ -83,4 +89,13 @@ export class GetChannelsInput {
 export class UserYoutubeInput {
   @Field()
   youtubeId: string;
+}
+
+@InputType()
+export class GetUnlockedYoutubeChannelsInput {
+  @Field(() => [String])
+  @IsArray()
+  @ArrayNotEmpty()
+  @IsUUID('all', { each: true })
+  channelIds: string[];
 }
