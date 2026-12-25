@@ -34,9 +34,8 @@ src/
 ├── google/            # Google Business listings (bulk import, search by filters)
 ├── linkedin/          # LinkedIn profiles (bulk import, search, unlock access)
 ├── profile/           # Extended user profile (credits, location, contact info)
-├── payment/           # Payment records and Stripe integration
+├── payment/           # Stripe checkout and subscription records
 ├── request/           # User data requests with category/platform/status filters
-├── subscriptions/     # Subscription tier management
 ├── availability/      # Resource/staff availability tracking
 ├── config/            # Base entity definitions and app configuration
 ├── shared/            # Common guards and decorators
@@ -72,9 +71,17 @@ Each module follows a consistent pattern:
 
 ### Payment & Subscriptions
 
-- Credit purchase system via Stripe
+- One-time Stripe checkout for the Silver, Gold, and Platinum plans
+- Each purchase grants the displayed 100, 230, or 500 credits and creates a subscription record
+- New terms are scheduled after the latest active expiration; subscriptions do not auto-renew
+- Authenticated `mySubscriptions` GraphQL query returns subscription records and current statuses
 - User credit deduction on lead unlock
-- Subscription tier-based access control
+
+Before deploying, apply the additive subscription-table migration:
+
+```bash
+npm run db:migrate-subscription
+```
 
 ## Getting Started
 

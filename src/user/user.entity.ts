@@ -17,6 +17,7 @@ import Request from '../request/request.entity';
 import Youtube from '../youtube/youtube.entity';
 import Linkedin from '../linkedin/linkedin.entity';
 import Review from '../review/review.entity';
+import Subscription from '../payment/subscription.entity';
 
 @Entity()
 export default class User extends ExtendedBaseEntity {
@@ -81,6 +82,12 @@ export default class User extends ExtendedBaseEntity {
     },
   )
   payments: Relation<Payment[]>;
+
+  @OneToMany(
+    () => Subscription,
+    subscription => subscription.user,
+  )
+  subscriptions: Relation<Subscription[]>;
 
   @OneToMany(
     () => Request,

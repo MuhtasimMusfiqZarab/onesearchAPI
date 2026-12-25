@@ -325,6 +325,7 @@ type Query {
   getReview(id: String!): ReviewType
   getUnlockedYoutubeChannelsCsv(input: GetUnlockedYoutubeChannelsInput!): String!
   getUser(id: String!): UserType!
+  mySubscriptions: [SubscriptionType!]!
 }
 
 input RegistrationInput {
@@ -391,6 +392,17 @@ type ReviewsType {
   currentUser: ReviewType
   reviews: [ReviewType!]
   totalCount: Int
+}
+
+type SubscriptionType {
+  amountCents: Int!
+  creditsGranted: Int!
+  durationMonths: Int!
+  expiresAt: DateTime!
+  id: ID!
+  planName: String!
+  startsAt: DateTime!
+  status: String!
 }
 
 type UnlockedYoutubeType {

@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ForbiddenException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
@@ -17,6 +18,28 @@ import { ILike, In, IsNull, MoreThan, Not, Repository } from 'typeorm';
 import { UserType } from './user.type';
 import { InjectRepository } from '@nestjs/typeorm';
 import Youtube from '../youtube/youtube.entity';
+import Subscription from '../payment/subscription.entity';
+import { SubscriptionStatus } from '../payment/subscription.enum';
+
+export interface SubscriptionPurchase {
+  checkoutSessionId: string;
+  planName: string;
+  durationMonths: number;
+  creditsGranted: number;
+  amountCents: number;
+}
+
+function addCalendarMonths(date: Date, months: number): Date {
+  const result = new Date(date);
+  const originalDay = result.getUTCDate();
+  result.setUTCDate(1);
+  result.setUTCMonth(result.getUTCMonth() + months);
+  const finalDayOfMonth = new Date(
+    Date.UTC(result.getUTCFullYear(), result.getUTCMonth() + 1, 0),
+  ).getUTCDate();
+  result.setUTCDate(Math.min(originalDay, finalDayOfMonth));
+  return result;
+}
 
 @Injectable()
 export class UserService {
@@ -51,6 +74,79 @@ export class UserService {
     }
 
     return this.userRepository.findOne({ where: { id } });
+  }
+
+  async recordSubscriptionPurchase(
+    userId: string,
+    purchase: SubscriptionPurchase,
+  ): Promise<Subscription> {
+    if (
+      !purchase.checkoutSessionId ||
+      !Number.isInteger(purchase.durationMonths) ||
+      purchase.durationMonths <= 0 ||
+      !Number.isInteger(purchase.creditsGranted) ||
+      purchase.creditsGranted <= 0 ||
+      !Number.isInteger(purchase.amountCents) ||
+      purchase.amountCents <= 0
+    ) {
+      throw new BadRequestException('Invalid subscription purchase details.');
+    }
+
+    return this.userRepository.manager.transaction(async manager => {
+      const subscriptions = manager.getRepository(Subscription);
+      const existingSubscription = await subscriptions.findOne({
+        where: { checkoutSessionId: purchase.checkoutSessionId },
+        relations: ['user'],
+      });
+
+      if (existingSubscription) {
+        if (existingSubscription.user.id !== userId) {
+          throw new ForbiddenException(
+            'This checkout session belongs to another user.',
+          );
+        }
+        return existingSubscription;
+      }
+
+      const users = manager.getRepository(User);
+      const user = await users.findOne({ where: { id: userId } });
+      if (!user) {
+        throw new NotFoundException(`User with id ${userId} not found!`);
+      }
+
+      const now = new Date();
+      const latestSubscription = await subscriptions.findOne({
+        where: { user: { id: userId }, expiresAt: MoreThan(now) },
+        order: { expiresAt: 'DESC' },
+      });
+      const startsAt = latestSubscription
+        ? new Date(latestSubscription.expiresAt)
+        : now;
+      const expiresAt = addCalendarMonths(startsAt, purchase.durationMonths);
+      const subscription = subscriptions.create({
+        ...purchase,
+        status:
+          startsAt.getTime() > now.getTime()
+            ? SubscriptionStatus.Scheduled
+            : SubscriptionStatus.Active,
+        startsAt,
+        expiresAt,
+        user,
+      });
+
+      await subscriptions.save(subscription);
+
+      const result = await users.increment(
+        { id: userId },
+        'availableCredits',
+        purchase.creditsGranted,
+      );
+      if (!result.affected) {
+        throw new NotFoundException(`User with id ${userId} not found!`);
+      }
+
+      return subscription;
+    });
   }
 
   async unlockYoutubeLead(
