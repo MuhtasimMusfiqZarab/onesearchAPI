@@ -1,7 +1,5 @@
-import { ObjectType, Field, Int } from '@nestjs/graphql';
+import { ObjectType, Field, ID, Int, Float } from '@nestjs/graphql';
 import { ExtendedBaseEntity } from '../config/_base.entity';
-
-import { UserType } from '../user/user.type';
 
 @ObjectType()
 export class YoutubeType extends ExtendedBaseEntity {
@@ -55,12 +53,33 @@ export class YoutubeType extends ExtendedBaseEntity {
 }
 
 @ObjectType()
-export class YoutubeBasicType extends YoutubeType {
+export class UnlockedYoutubeType extends YoutubeType {
+  @Field(() => Boolean)
+  isUnlocked: boolean;
+}
+
+@ObjectType()
+export class YoutubeBasicType {
+  @Field(() => ID)
+  id: string;
+
+  @Field()
+  channel_url: string;
+
+  @Field({ nullable: true })
+  channel_name: string;
+
+  @Field({ nullable: true })
+  joined: string;
+
+  @Field(() => Float, { nullable: true })
+  subscribers: number;
+
+  @Field({ nullable: true })
+  views: string;
+
   @Field(() => Boolean, { nullable: true })
   isUnlocked?: boolean;
-
-  @Field(() => [UserType], { nullable: true })
-  users: UserType[];
 }
 
 @ObjectType()

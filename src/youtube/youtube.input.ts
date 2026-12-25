@@ -66,6 +66,9 @@ export class GetChannelsInput {
   @Field({ nullable: true })
   searchText: string;
 
+  @Field(() => Boolean, { nullable: true })
+  isUnlocked?: boolean;
+
   @IsNotEmpty()
   @Field()
   offset: number;

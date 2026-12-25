@@ -6,7 +6,7 @@ import {
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import Youtube from './youtube.entity';
-import { ILike, Repository } from 'typeorm';
+import { Repository } from 'typeorm';
 
 import { GetChannelsInput } from './youtube.input';
 import {
@@ -14,10 +14,11 @@ import {
   LocationsType,
   ChannelsType,
   YoutubeBasicType,
+  YoutubeType,
+  UnlockedYoutubeType,
 } from './youtube.type';
 
 import { isValidString } from '../utils/validation';
-import { defaultOrder } from '../utils/query';
 
 @Injectable()
 export class YoutubeService {
@@ -26,11 +27,8 @@ export class YoutubeService {
     private youtubeRepository: Repository<Youtube>,
   ) {}
 
-  async findOne(id: string): Promise<YoutubeBasicType> {
-    const found = await this.youtubeRepository.findOne({
-      where: { id },
-      relations: ['users'],
-    });
+  async findOne(id: string): Promise<YoutubeType> {
+    const found = await this.youtubeRepository.findOne({ where: { id } });
     if (!found) {
       throw new NotFoundException(`User with id ${id} not found!`);
     }
@@ -45,7 +43,7 @@ export class YoutubeService {
     }
   }
 
-  async getChannelById(id: string): Promise<YoutubeBasicType | null> {
+  async getChannelById(id: string): Promise<YoutubeType | null> {
     const found = await this.youtubeRepository.findOne({ where: { id } });
     if (!found) {
       throw new NotFoundException(`youtube channel with id ${id} not found!`);
@@ -56,7 +54,7 @@ export class YoutubeService {
   async getUnlockedChannelByUser(
     id: string,
     userId: string,
-  ): Promise<YoutubeBasicType> {
+  ): Promise<UnlockedYoutubeType> {
     const channel = await this.youtubeRepository
       .createQueryBuilder('youtube')
       .innerJoin('youtube.users', 'user', 'user.id = :userId', { userId })
@@ -89,27 +87,43 @@ export class YoutubeService {
       socialblade_category,
       location,
       searchText,
-      subscribers,
       offset,
       limit,
     } = data;
 
     try {
-      let query: any = {};
+      const query = this.youtubeRepository.createQueryBuilder('youtube');
 
-      if (socialblade_category) query = { ...query, socialblade_category };
-      if (location) query = { ...query, location };
-
+      if (socialblade_category) {
+        query.andWhere('youtube.socialblade_category = :socialblade_category', {
+          socialblade_category,
+        });
+      }
+      if (location) {
+        query.andWhere('youtube.location = :location', { location });
+      }
       if (isValidString(searchText)) {
-        query = [{ ...query, channel_name: ILike(`%${searchText}%`) }];
+        query.andWhere('youtube.channel_name ILIKE :searchText', {
+          searchText: `%${searchText}%`,
+        });
+      }
+      if (data.isUnlocked !== null && data.isUnlocked !== undefined) {
+        query.leftJoin(
+          'youtube.users',
+          'user',
+          'user.id = :userId',
+          { userId },
+        );
+        query.andWhere(
+          data.isUnlocked ? 'user.id IS NOT NULL' : 'user.id IS NULL',
+        );
       }
 
-      const [channels, totalCount] = await this.youtubeRepository.findAndCount({
-        where: query,
-        order: { timestamp: 'DESC' },
-        skip: offset,
-        take: limit,
-      });
+      const [channels, totalCount] = await query
+        .orderBy('youtube.timestamp', 'DESC')
+        .skip(offset)
+        .take(limit)
+        .getManyAndCount();
 
       if (!channels) {
         throw new NotFoundException(`No Channel found@!`);
@@ -127,7 +141,7 @@ export class YoutubeService {
   private async addUnlockStatus(
     channels: Youtube[],
     userId: string,
-  ): Promise<Youtube[]> {
+  ): Promise<YoutubeBasicType[]> {
     if (channels.length === 0) {
       return channels;
     }

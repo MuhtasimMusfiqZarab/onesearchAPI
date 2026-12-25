@@ -5,6 +5,7 @@ import {
   ChannelsType,
   YoutubeBasicType,
   LocationsType,
+  UnlockedYoutubeType,
 } from './youtube.type';
 
 import { AuthGuard, AdminGuard } from '../shared/guards/user.guard';
@@ -39,11 +40,11 @@ export class YoutubeResolver {
 
   //get specific user
   @UseGuards(AuthGuard)
-  @Query(() => YoutubeBasicType, { nullable: true })
+  @Query(() => UnlockedYoutubeType, { nullable: true })
   async channel(
     @Args('id', { type: () => String }) id: string,
     @CurrentUser() user: { userId: string },
-  ): Promise<YoutubeBasicType> {
+  ): Promise<UnlockedYoutubeType> {
     return this.youtubeService.getUnlockedChannelByUser(id, user.userId);
   }
   //get all channels
