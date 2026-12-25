@@ -17,6 +17,7 @@ import { ProfileModule } from './profile/profile.module';
 import { PaymentModule } from './payment/payment.module';
 import { RequestModule } from './request/request.module';
 import { ReviewModule } from './review/review.module';
+import { ChecklistModule } from './checklist/checklist.module';
 
 //all the modules
 const modules = [
@@ -29,6 +30,7 @@ const modules = [
   PaymentModule,
   RequestModule,
   ReviewModule,
+  ChecklistModule,
 ];
 
 @Module({

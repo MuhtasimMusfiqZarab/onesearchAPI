@@ -147,6 +147,40 @@ With the YouTube table initialized and database settings configured in `.env`, s
 npm run seed:youtube
 ```
 
+### Checklist API
+
+The authenticated checklist API stores separate, deduplicated IDs for each user and platform (`Youtube`, `Linkedin`, `Google`). Apply its additive database migration once before deploying:
+
+```bash
+npm run db:migrate-checklist
+```
+
+GraphQL operations:
+
+```graphql
+query {
+  getChecklist(platform: Youtube) { platform itemIds count }
+}
+
+mutation {
+  addToChecklist(input: { platform: Youtube, itemIds: ["<youtube-id>"] }) {
+    platform itemIds count
+  }
+}
+
+mutation {
+  removeFromChecklist(input: { platform: Youtube, itemIds: ["<youtube-id>"] }) {
+    platform itemIds count
+  }
+}
+
+mutation {
+  clearChecklist(platform: Youtube) { platform itemIds count }
+}
+```
+
+Adding IDs validates them against the selected platform table. Each operation requires the user's bearer token.
+
 ### Swagger API Documentation
 
 Swagger UI is available at `http://localhost:5000/api` after starting the server. It documents the existing REST routes and the complete GraphQL API through the `POST /graphql` transport endpoint.

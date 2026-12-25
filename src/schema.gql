@@ -85,6 +85,23 @@ type ChannelsType {
   totalCount: Int
 }
 
+input ChecklistItemsInput {
+  itemIds: [String!]!
+  platform: ChecklistPlatform!
+}
+
+enum ChecklistPlatform {
+  Google
+  Linkedin
+  Youtube
+}
+
+type ChecklistType {
+  count: Int!
+  itemIds: [String!]!
+  platform: ChecklistPlatform!
+}
+
 """
 A date-time string at UTC, such as 2019-12-03T09:54:33Z, compliant with the date-time format.
 """
@@ -236,11 +253,14 @@ type Mutation {
   addLinkedinLeads(input: [BulkLinkedinInput!]!): [LinkedinBasicType!]!
   addRequest(input: [AddRequestInput!]!): RequestType!
   addReview(input: AddReviewRecordInput!): ReviewType!
+  addToChecklist(input: ChecklistItemsInput!): ChecklistType!
   addUserReview(input: AddReviewInput!): UserType!
   addUserYoutube(input: AddReviewInput!): UserType!
   addYoutubeLeads(input: [BulkYoutubeInput!]!): [YoutubeType!]!
+  clearChecklist(platform: ChecklistPlatform!): ChecklistType!
   createUser(input: RegistrationInput!): UserType!
   editReview(input: EditReviewInput!): ReviewType!
+  removeFromChecklist(input: ChecklistItemsInput!): ChecklistType!
   unlockLinkedinLead(input: UserLinkedinInput!): UserLinkedinType!
   unlockYoutubeLead(input: UserYoutubeInput!): UserYoutubeType!
 }
@@ -278,6 +298,7 @@ type Query {
   getAllUserReviews(data: GetUserReviewInput!): GetAllUserReviewsType!
   getAllUsers(data: GetUsersInput!): GetAllUsersType!
   getChannelCountries: LocationsType
+  getChecklist(platform: ChecklistPlatform!): ChecklistType!
   getGoogleCategories: GoogleCategoriesType
   getGoogleCountries: GoogleCountriesType
   getGoogleProfile(id: String!): GoogleBasicType
