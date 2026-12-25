@@ -75,6 +75,10 @@ input BulkYoutubeInput {
   views: String
 }
 
+input BulkYoutubeUnlockInput {
+  youtubeIds: [String!]!
+}
+
 type CategoriesType {
   categories: [String!]
   totalCount: Int
@@ -267,6 +271,7 @@ type Mutation {
   removeFromChecklist(input: ChecklistItemsInput!): ChecklistType!
   unlockLinkedinLead(input: UserLinkedinInput!): UserLinkedinType!
   unlockYoutubeLead(input: UserYoutubeInput!): UserYoutubeType!
+  unlockYoutubeLeads(input: BulkYoutubeUnlockInput!): [UserYoutubeType!]!
 }
 
 type PaymentType {
@@ -311,6 +316,7 @@ type Query {
   getLinkedinProfile(id: String!): LinkedinBasicType
   getLinkedinProfiles(data: GetLinkedinProfileInput!): LinkedinProfileType
   getLinkedinTitles: LinkedinTitleType
+  getLockedYoutubeChannelsCount(input: GetUnlockedYoutubeChannelsInput!): Int!
   getRequest(id: String!): RequestType
   getRequestCategories: RequestCategoriesType
   getRequestCountries: RequestCountriesType

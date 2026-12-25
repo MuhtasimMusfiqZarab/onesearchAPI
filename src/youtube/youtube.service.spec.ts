@@ -14,6 +14,7 @@ describe('YoutubeService.getAllChannels', () => {
       skip: jest.fn().mockReturnThis(),
       take: jest.fn().mockReturnThis(),
       where: jest.fn().mockReturnThis(),
+      getCount: jest.fn<() => Promise<number>>().mockResolvedValue(0),
       getMany: jest.fn<() => Promise<Youtube[]>>().mockResolvedValue([]),
       getManyAndCount: jest
         .fn<() => Promise<[Youtube[], number]>>()
@@ -103,5 +104,23 @@ describe('YoutubeService.getAllChannels', () => {
         'user-123',
       ),
     ).rejects.toThrow('One or more channels are not unlocked by this user.');
+  });
+
+  it('counts requested channels that are still locked', async () => {
+    const { service, queryBuilder } = createService();
+    const ids = [
+      'f8a612a2-9123-4f3b-8bbc-95328c263fc0',
+      '29fcda6e-7092-4e31-b922-05ed2383830d',
+    ];
+    queryBuilder.getCount.mockResolvedValue(2);
+
+    await expect(
+      service.getLockedYoutubeChannelsCountByUser(ids, 'user-123'),
+    ).resolves.toBe(0);
+
+    queryBuilder.getCount.mockResolvedValue(1);
+    await expect(
+      service.getLockedYoutubeChannelsCountByUser(ids, 'user-123'),
+    ).resolves.toBe(1);
   });
 });

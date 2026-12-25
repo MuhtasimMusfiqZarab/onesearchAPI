@@ -13,9 +13,10 @@ import {
 import { UserAccessRole } from './user.enum';
 import { GetAllUsersType, GetAllUserReviewsType } from './user.type';
 import { isValidString } from '../utils/validation';
-import { ILike, IsNull, MoreThan, Not, Repository } from 'typeorm';
+import { ILike, In, IsNull, MoreThan, Not, Repository } from 'typeorm';
 import { UserType } from './user.type';
 import { InjectRepository } from '@nestjs/typeorm';
+import Youtube from '../youtube/youtube.entity';
 
 @Injectable()
 export class UserService {
@@ -56,7 +57,19 @@ export class UserService {
     userId: string,
     youtubeId: string,
   ): Promise<void> {
-    await this.userRepository.manager.transaction(async manager => {
+    await this.unlockYoutubeLeads(userId, [youtubeId]);
+  }
+
+  async unlockYoutubeLeads(
+    userId: string,
+    youtubeIds: string[],
+  ): Promise<string[]> {
+    const uniqueIds = [...new Set(youtubeIds)];
+    if (uniqueIds.length === 0) {
+      return [];
+    }
+
+    return this.userRepository.manager.transaction(async manager => {
       const users = manager.getRepository(User);
       const user = await users.findOne({
         where: { id: userId },
@@ -67,25 +80,40 @@ export class UserService {
         throw new NotFoundException(`User with id ${userId} not found!`);
       }
 
-      if (user.youtube.some(youtube => youtube.id === youtubeId)) {
-        return;
+      const alreadyUnlockedIds = new Set(
+        (user.youtube ?? []).map(youtube => youtube.id),
+      );
+      const idsToUnlock = uniqueIds.filter(
+        youtubeId => !alreadyUnlockedIds.has(youtubeId),
+      );
+      if (idsToUnlock.length === 0) {
+        return [];
+      }
+
+      const channelCount = await manager
+        .getRepository(Youtube)
+        .countBy({ id: In(idsToUnlock) });
+      if (channelCount !== idsToUnlock.length) {
+        throw new NotFoundException('One or more YouTube channels were not found.');
       }
 
       const result = await users.decrement(
-        { id: userId, availableCredits: MoreThan(0) },
+        { id: userId, availableCredits: MoreThan(idsToUnlock.length - 1) },
         'availableCredits',
-        1,
+        idsToUnlock.length,
       );
 
       if (!result.affected) {
-        throw new BadRequestException('Insufficient credits to unlock lead');
+        throw new BadRequestException('Insufficient credits to unlock leads');
       }
 
       await manager
         .createQueryBuilder()
         .relation(User, 'youtube')
         .of(userId)
-        .add(youtubeId);
+        .add(idsToUnlock);
+
+      return idsToUnlock;
     });
   }
 

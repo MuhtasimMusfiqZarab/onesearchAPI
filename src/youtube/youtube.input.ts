@@ -99,3 +99,12 @@ export class GetUnlockedYoutubeChannelsInput {
   @IsUUID('all', { each: true })
   channelIds: string[];
 }
+
+@InputType()
+export class BulkYoutubeUnlockInput {
+  @Field(() => [String])
+  @IsArray()
+  @ArrayNotEmpty()
+  @IsUUID('all', { each: true })
+  youtubeIds: string[];
+}

@@ -131,6 +131,24 @@ export class YoutubeService {
     return orderedChannels;
   }
 
+  async getLockedYoutubeChannelsCountByUser(
+    channelIds: string[],
+    userId: string,
+  ): Promise<number> {
+    const uniqueIds = [...new Set(channelIds)];
+    if (uniqueIds.length === 0) {
+      return 0;
+    }
+
+    const unlockedCount = await this.youtubeRepository
+      .createQueryBuilder('youtube')
+      .innerJoin('youtube.users', 'user', 'user.id = :userId', { userId })
+      .where('youtube.id IN (:...channelIds)', { channelIds: uniqueIds })
+      .getCount();
+
+    return Math.max(uniqueIds.length - unlockedCount, 0);
+  }
+
   async getUnlockedChannelsCsvByUser(
     channelIds: string[],
     userId: string,
