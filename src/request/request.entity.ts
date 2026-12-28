@@ -1,9 +1,17 @@
-import { Entity, Column, ManyToOne, Relation } from 'typeorm';
+import {
+  Entity,
+  Column,
+  ManyToOne,
+  ManyToMany,
+  JoinTable,
+  Relation,
+} from 'typeorm';
 import { ExtendedBaseEntity } from '../config/_base.entity';
 
 import { RequestStatusEnum } from './request.enum';
 
 import User from '../user/user.entity';
+import Youtube from '../youtube/youtube.entity';
 
 @Entity()
 export default class Request extends ExtendedBaseEntity {
@@ -37,4 +45,15 @@ export default class Request extends ExtendedBaseEntity {
 
   @Column({ type: 'varchar', nullable: true })
   userId: string;
+
+  @ManyToMany(
+    () => Youtube,
+    youtube => youtube.requests,
+  )
+  @JoinTable({
+    name: 'request_youtube',
+    joinColumn: { name: 'requestId', referencedColumnName: 'id' },
+    inverseJoinColumn: { name: 'youtubeId', referencedColumnName: 'id' },
+  })
+  youtubeChannels: Relation<Youtube[]>;
 }

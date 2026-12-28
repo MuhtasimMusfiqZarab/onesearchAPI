@@ -1,12 +1,16 @@
 /* eslint-disable @typescript-eslint/explicit-module-boundary-types */
 import {
+  BadRequestException,
   ForbiddenException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import Youtube from './youtube.entity';
-import { Repository } from 'typeorm';
+import { In, Repository } from 'typeorm';
+import { parse } from 'csv-parse/sync';
+import Request from '../request/request.entity';
+import { RequestStatusEnum } from '../request/request.enum';
 
 import { GetChannelsInput } from './youtube.input';
 import {
@@ -61,6 +65,219 @@ export class YoutubeService {
     } catch (error) {
       throw new Error(error);
     }
+  }
+
+  async importRequestYoutubeCsv(
+    requestId: string,
+    csvContent: string,
+  ): Promise<number> {
+    const channels = this.parseYoutubeCsv(csvContent);
+
+    return this.youtubeRepository.manager.transaction(async manager => {
+      const requestRepository = manager.getRepository(Request);
+      const request = await requestRepository
+        .findOne({ where: { id: requestId } });
+      if (!request) {
+        throw new NotFoundException(`Request with id ${requestId} not found.`);
+      }
+
+      const youtubeRepository = manager.getRepository(Youtube);
+      const channelBatches = this.chunk(channels, 500);
+      for (const batch of channelBatches) {
+        await youtubeRepository.upsert(batch, {
+          conflictPaths: ['channel_url'],
+        });
+      }
+
+      for (const batch of channelBatches) {
+        const existingChannels = await youtubeRepository.find({
+          where: { channel_url: In(batch.map(channel => channel.channel_url)) },
+          select: { id: true },
+        });
+        const parameters: string[] = [];
+        const values = existingChannels.map(channel => {
+          parameters.push(requestId, channel.id);
+          const requestIndex = parameters.length - 1;
+          const channelIndex = parameters.length;
+          return `($${requestIndex}, $${channelIndex})`;
+        });
+
+        if (values.length > 0) {
+          await manager.query(
+            `INSERT INTO "request_youtube" ("requestId", "youtubeId")
+             VALUES ${values.join(', ')}
+             ON CONFLICT DO NOTHING`,
+            parameters,
+          );
+        }
+      }
+
+      request.status = RequestStatusEnum.Completed;
+      await requestRepository.save(request);
+
+      return channels.length;
+    });
+  }
+
+  private parseYoutubeCsv(
+    csvContent: string,
+  ): Array<Partial<Youtube> & Pick<Youtube, 'channel_url'>> {
+    let parsedRows: unknown;
+    try {
+      parsedRows = parse(csvContent, {
+        bom: true,
+        columns: true,
+        skip_empty_lines: true,
+        trim: true,
+      });
+    } catch (error) {
+      throw new BadRequestException(
+        `Invalid CSV: ${error instanceof Error ? error.message : 'Unable to parse the file.'}`,
+      );
+    }
+
+    if (!Array.isArray(parsedRows) || parsedRows.length === 0) {
+      throw new BadRequestException('The CSV must contain at least one channel.');
+    }
+
+    const allowedColumns = new Set<string>(YOUTUBE_CSV_COLUMNS);
+
+    const firstRow = parsedRows[0];
+    if (
+      typeof firstRow !== 'object' ||
+      firstRow === null ||
+      Array.isArray(firstRow)
+    ) {
+      throw new BadRequestException('The CSV must have a header row.');
+    }
+
+    const headers = Object.keys(firstRow);
+    if (!headers.includes('channel_url')) {
+      throw new BadRequestException(
+        'The CSV must include a channel_url column.',
+      );
+    }
+
+    const unknownColumns = headers.filter(column => !allowedColumns.has(column));
+    if (unknownColumns.length > 0) {
+      throw new BadRequestException(
+        `Unsupported CSV columns: ${unknownColumns.join(', ')}.`,
+      );
+    }
+
+    const channelsByUrl = new Map<
+      string,
+      Partial<Youtube> & Pick<Youtube, 'channel_url'>
+    >();
+
+    parsedRows.forEach((value, index) => {
+      if (
+        typeof value !== 'object' ||
+        value === null ||
+        Array.isArray(value)
+      ) {
+        throw new BadRequestException(`CSV row ${index + 2} is invalid.`);
+      }
+
+      const row = value as Record<string, unknown>;
+      const channelUrl =
+        typeof row.channel_url === 'string' ? row.channel_url.trim() : '';
+      if (!channelUrl) {
+        throw new BadRequestException(
+          `CSV row ${index + 2} is missing channel_url.`,
+        );
+      }
+      if (channelUrl.length > 100) {
+        throw new BadRequestException(
+          `CSV row ${index + 2} has a channel_url longer than 100 characters.`,
+        );
+      }
+
+      const channel: Partial<Youtube> & Pick<Youtube, 'channel_url'> = {
+        channel_url: channelUrl,
+      };
+      const stringColumns = [
+        'channel_name',
+        'socialblade_category',
+        'location',
+        'joined',
+        'views',
+        'description',
+        'instagram',
+        'twitter',
+        'facebook',
+        'tiktok',
+        'pinterest',
+        'others',
+      ] as const;
+
+      for (const column of stringColumns) {
+        const cell = row[column];
+        if (typeof cell === 'string' && cell.trim() !== '') {
+          channel[column] = cell.trim();
+        }
+      }
+
+      const subscribers = row.subscribers;
+      if (typeof subscribers === 'string' && subscribers.trim() !== '') {
+        const parsedSubscribers = Number(subscribers);
+        if (!Number.isFinite(parsedSubscribers) || parsedSubscribers < 0) {
+          throw new BadRequestException(
+            `CSV row ${index + 2} has an invalid subscribers value.`,
+          );
+        }
+        channel.subscribers = parsedSubscribers;
+      }
+
+      const timestamp = row.timestamp;
+      if (typeof timestamp === 'string' && timestamp.trim() !== '') {
+        const parsedTimestamp = new Date(timestamp);
+        if (Number.isNaN(parsedTimestamp.getTime())) {
+          throw new BadRequestException(
+            `CSV row ${index + 2} has an invalid timestamp value.`,
+          );
+        }
+        channel.timestamp = parsedTimestamp;
+      }
+
+      const bioEmail = row.bio_email;
+      if (typeof bioEmail === 'string' && bioEmail.trim() !== '') {
+        if (bioEmail.trim().startsWith('[')) {
+          let parsedBioEmail: unknown;
+          try {
+            parsedBioEmail = JSON.parse(bioEmail);
+          } catch {
+            throw new BadRequestException(
+              `CSV row ${index + 2} has an invalid bio_email value.`,
+            );
+          }
+          if (
+            !Array.isArray(parsedBioEmail) ||
+            !parsedBioEmail.every(email => typeof email === 'string')
+          ) {
+            throw new BadRequestException(
+              `CSV row ${index + 2} has an invalid bio_email value.`,
+            );
+          }
+          channel.bio_email = parsedBioEmail;
+        } else {
+          channel.bio_email = [bioEmail.trim()];
+        }
+      }
+
+      const previousChannel = channelsByUrl.get(channelUrl);
+      channelsByUrl.set(channelUrl, { ...previousChannel, ...channel });
+    });
+
+    return Array.from(channelsByUrl.values());
+  }
+
+  private chunk<T>(values: T[], size: number): T[][] {
+    const chunks: T[][] = [];
+    for (let index = 0; index < values.length; index += size) {
+      chunks.push(values.slice(index, index + size));
+    }
+    return chunks;
   }
 
   async getChannelById(id: string): Promise<YoutubeType | null> {

@@ -1,5 +1,6 @@
 import { Field, InputType } from '@nestjs/graphql';
-import { IsNotEmpty, Max } from 'class-validator';
+import { IsEnum, IsNotEmpty, IsString, IsUUID, Max } from 'class-validator';
+import { RequestStatusEnum } from './request.enum';
 
 @InputType()
 export class AddRequestInput {
@@ -47,4 +48,16 @@ export class GetRequestInput {
   @Max(10)
   @Field()
   limit: number;
+}
+
+@InputType()
+export class UpdateRequestStatusInput {
+  @Field()
+  @IsUUID()
+  requestId: string;
+
+  @Field()
+  @IsString()
+  @IsEnum(RequestStatusEnum)
+  status: string;
 }

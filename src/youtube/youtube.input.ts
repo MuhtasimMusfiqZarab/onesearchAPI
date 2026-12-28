@@ -3,6 +3,7 @@ import {
   ArrayNotEmpty,
   IsArray,
   IsNotEmpty,
+  IsString,
   IsUUID,
   Max,
 } from 'class-validator';
@@ -107,4 +108,16 @@ export class BulkYoutubeUnlockInput {
   @ArrayNotEmpty()
   @IsUUID('all', { each: true })
   youtubeIds: string[];
+}
+
+@InputType()
+export class UploadRequestYoutubeCsvInput {
+  @Field()
+  @IsUUID()
+  requestId: string;
+
+  @Field()
+  @IsString()
+  @IsNotEmpty()
+  csvContent: string;
 }

@@ -11,7 +11,11 @@ import {
 
 import { AuthGuard, AdminGuard } from '../shared/guards/user.guard';
 import { UseGuards } from '@nestjs/common';
-import { GetRequestInput, AddRequestInput } from './request.input';
+import {
+  GetRequestInput,
+  AddRequestInput,
+  UpdateRequestStatusInput,
+} from './request.input';
 
 import { GqlAuthGuard } from '../shared/guards/gql-auth.guard';
 import { CurrentUser } from '../shared/decorators/current-user.decorator';
@@ -30,13 +34,25 @@ export class RequestResolver {
     return this.requestService.addRequest(input);
   }
 
+  @Mutation(() => RequestType)
+  @UseGuards(AdminGuard)
+  async updateRequestStatus(
+    @Args('input') input: UpdateRequestStatusInput,
+  ): Promise<RequestType> {
+    return this.requestService.updateRequestStatus(
+      input.requestId,
+      input.status,
+    );
+  }
+
   //get specific user
   @UseGuards(AuthGuard)
   @Query(() => RequestType, { nullable: true })
   async getRequest(
+    @CurrentUser() user: any,
     @Args('id', { type: () => String }) id: string,
   ): Promise<RequestType | null> {
-    return this.requestService.getRequestById(id);
+    return this.requestService.getRequestById(id, user.userId);
   }
   // //get all channels
   @UseGuards(AdminGuard)

@@ -63,6 +63,12 @@ export class YoutubeBasicType {
   @Field(() => ID)
   id: string;
 
+  @Field({ nullable: true })
+  socialblade_category: string;
+
+  @Field({ nullable: true })
+  location: string;
+
   @Field()
   channel_url: string;
 

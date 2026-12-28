@@ -1,9 +1,17 @@
-import { Entity, Column, ManyToMany, Relation } from 'typeorm';
+import {
+  Entity,
+  Column,
+  Index,
+  ManyToMany,
+  Relation,
+} from 'typeorm';
 import { ExtendedBaseEntity } from '../config/_base.entity';
 
 import User from '../user/user.entity';
+import Request from '../request/request.entity';
 
 @Entity()
+@Index('UQ_youtube_channel_url', ['channel_url'], { unique: true })
 export default class Youtube extends ExtendedBaseEntity {
   @Column({ type: 'varchar', nullable: true })
   socialblade_category: string;
@@ -61,4 +69,10 @@ export default class Youtube extends ExtendedBaseEntity {
     user => user.youtube,
   )
   users: Relation<User[]>;
+
+  @ManyToMany(
+    () => Request,
+    request => request.youtubeChannels,
+  )
+  requests: Relation<Request[]>;
 }

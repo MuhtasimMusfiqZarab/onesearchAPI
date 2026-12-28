@@ -1,5 +1,6 @@
 import { describe, expect, it, jest } from '@jest/globals';
 import { Repository } from 'typeorm';
+import Request from '../request/request.entity';
 import Youtube from './youtube.entity';
 import { GetChannelsInput } from './youtube.input';
 import { YoutubeService } from './youtube.service';
@@ -122,5 +123,102 @@ describe('YoutubeService.getAllChannels', () => {
     await expect(
       service.getLockedYoutubeChannelsCountByUser(ids, 'user-123'),
     ).resolves.toBe(1);
+  });
+});
+
+describe('YoutubeService.importRequestYoutubeCsv', () => {
+  function createImportService(requestFound = true) {
+    const requestRepository = {
+      findOne: jest
+        .fn<() => Promise<{ id: string; status: string } | null>>()
+        .mockResolvedValue(
+          requestFound ? { id: 'request-id', status: 'processing' } : null,
+        ),
+      save: jest
+        .fn<
+          (
+            request: { id: string; status: string },
+          ) => Promise<{ id: string; status: string }>
+        >()
+        .mockImplementation(async request => request),
+    };
+    const youtubeRepository = {
+      upsert: jest
+        .fn<(channels: unknown[], options: unknown) => Promise<void>>()
+        .mockResolvedValue(undefined),
+      find: jest
+        .fn<() => Promise<Array<{ id: string }>>>()
+        .mockResolvedValue([{ id: 'youtube-id' }]),
+    };
+    const manager = {
+      getRepository: jest.fn<(entity: unknown) => unknown>(),
+      query: jest
+        .fn<(sql: string, parameters: string[]) => Promise<void>>()
+        .mockResolvedValue(undefined),
+      transaction:
+        jest.fn<
+          (callback: (manager: unknown) => Promise<number>) => Promise<number>
+        >(),
+    };
+    manager.getRepository.mockImplementation((entity) =>
+      entity === Request ? requestRepository : youtubeRepository,
+    );
+    manager.transaction.mockImplementation((callback) => callback(manager));
+
+    const repository = { manager };
+    const service = new YoutubeService(
+      repository as unknown as Repository<Youtube>,
+    );
+    return { service, requestRepository, youtubeRepository, manager };
+  }
+
+  it('updates duplicate channel URLs and links the channel to the request', async () => {
+    const { service, requestRepository, youtubeRepository, manager } =
+      createImportService();
+
+    await expect(
+      service.importRequestYoutubeCsv(
+        'request-id',
+        [
+          'channel_url,channel_name,location',
+          'https://youtube.com/@creator,Old name,Canada',
+          'https://youtube.com/@creator,New name,',
+        ].join('\n'),
+      ),
+    ).resolves.toBe(1);
+
+    expect(youtubeRepository.upsert).toHaveBeenCalledWith(
+      [
+        {
+          channel_url: 'https://youtube.com/@creator',
+          channel_name: 'New name',
+          location: 'Canada',
+        },
+      ],
+      {
+        conflictPaths: ['channel_url'],
+      },
+    );
+    expect(manager.query).toHaveBeenCalledWith(
+      expect.stringContaining('ON CONFLICT DO NOTHING'),
+      ['request-id', 'youtube-id'],
+    );
+    expect(requestRepository.save).toHaveBeenCalledWith({
+      id: 'request-id',
+      status: 'completed',
+    });
+  });
+
+  it('rejects imports for unknown requests before changing channels', async () => {
+    const { service, youtubeRepository } = createImportService(false);
+
+    await expect(
+      service.importRequestYoutubeCsv(
+        'missing-request',
+        'channel_url\nhttps://youtube.com/@creator',
+      ),
+    ).rejects.toThrow('Request with id missing-request not found.');
+
+    expect(youtubeRepository.upsert).not.toHaveBeenCalled();
   });
 });

@@ -272,6 +272,8 @@ type Mutation {
   unlockLinkedinLead(input: UserLinkedinInput!): UserLinkedinType!
   unlockYoutubeLead(input: UserYoutubeInput!): UserYoutubeType!
   unlockYoutubeLeads(input: BulkYoutubeUnlockInput!): [UserYoutubeType!]!
+  updateRequestStatus(input: UpdateRequestStatusInput!): RequestType!
+  uploadRequestYoutubeCsv(input: UploadRequestYoutubeCsvInput!): Int!
 }
 
 type PaymentType {
@@ -370,6 +372,7 @@ type RequestType {
   updatedAt: DateTime!
   updatedBy: String!
   userId: String!
+  youtubeChannels: [YoutubeBasicType!]
 }
 
 type RequestsType {
@@ -428,6 +431,16 @@ type UnlockedYoutubeType {
   updatedAt: DateTime!
   updatedBy: String!
   views: String
+}
+
+input UpdateRequestStatusInput {
+  requestId: String!
+  status: String!
+}
+
+input UploadRequestYoutubeCsvInput {
+  csvContent: String!
+  requestId: String!
 }
 
 enum UserAccessRole {
@@ -500,6 +513,8 @@ type YoutubeBasicType {
   id: ID!
   isUnlocked: Boolean
   joined: String
+  location: String
+  socialblade_category: String
   subscribers: Float
   views: String
 }

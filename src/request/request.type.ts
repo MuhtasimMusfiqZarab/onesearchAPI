@@ -1,6 +1,7 @@
 import { ObjectType, Field, Int, ID } from '@nestjs/graphql';
 import { ExtendedBaseEntity } from '../config/_base.entity';
 import User from '../user/user.entity';
+import { YoutubeBasicType } from '../youtube/youtube.type';
 
 @ObjectType()
 export class RequestType extends ExtendedBaseEntity {
@@ -24,6 +25,9 @@ export class RequestType extends ExtendedBaseEntity {
 
   @Field({ nullable: true })
   description: string;
+
+  @Field(() => [YoutubeBasicType], { nullable: true })
+  youtubeChannels: YoutubeBasicType[];
 }
 
 @ObjectType()

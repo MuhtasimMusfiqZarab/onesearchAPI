@@ -16,6 +16,7 @@ import {
   BulkYoutubeUnlockInput,
   GetUnlockedYoutubeChannelsInput,
   GetChannelsInput,
+  UploadRequestYoutubeCsvInput,
   UserYoutubeInput,
 } from './youtube.input';
 import { YoutubeType, UserYoutubeType } from './youtube.type';
@@ -38,6 +39,17 @@ export class YoutubeResolver {
     input: BulkYoutubeInput[],
   ): Promise<YoutubeType[]> {
     return this.youtubeService.addYoutubeLeads(input);
+  }
+
+  @Mutation(() => Int)
+  @UseGuards(AdminGuard)
+  async uploadRequestYoutubeCsv(
+    @Args('input') input: UploadRequestYoutubeCsvInput,
+  ): Promise<number> {
+    return this.youtubeService.importRequestYoutubeCsv(
+      input.requestId,
+      input.csvContent,
+    );
   }
 
   //get specific user

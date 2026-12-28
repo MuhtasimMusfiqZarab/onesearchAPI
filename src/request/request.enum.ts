@@ -5,5 +5,6 @@ export enum RequestStatusEnum {
   Processing = 'processing',
   Resolved = 'resolved',
   Invalid = 'invalid',
+  Completed = 'completed',
 }
 registerEnumType(RequestStatusEnum, { name: 'RequestStatusEnum' });

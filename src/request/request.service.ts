@@ -1,5 +1,9 @@
 /* eslint-disable @typescript-eslint/explicit-module-boundary-types */
-import { Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import Request from './request.entity';
 import { ILike, Repository } from 'typeorm';
@@ -18,6 +22,9 @@ import { isValidString } from '../utils/validation';
 import { defaultOrder } from '../utils/query';
 
 import { UserService } from '../user/user.service';
+import { RequestStatusEnum } from './request.enum';
+
+type RequestOptionField = 'category' | 'location' | 'platform' | 'status';
 
 @Injectable()
 export class RequestService {
@@ -36,12 +43,43 @@ export class RequestService {
     }
   }
 
-  async getRequestById(id: string): Promise<RequestType | null> {
-    const found = await this.requestRepository.findOne({ where: { id } });
+  async getRequestById(id: string, userId: string): Promise<RequestType | null> {
+    const found = await this.requestRepository.findOne({
+      where: { id },
+      relations: { youtubeChannels: { users: true } },
+    });
     if (!found) {
       throw new NotFoundException(`youtube channel with id ${id} not found!`);
     }
+
+    found.youtubeChannels = found.youtubeChannels.map(channel =>
+      Object.assign(channel, {
+        isUnlocked: channel.users?.some(user => user.id === userId) ?? false,
+      }),
+    );
     return found;
+  }
+
+  async updateRequestStatus(
+    requestId: string,
+    status: string,
+  ): Promise<RequestType> {
+    const requestStatus = Object.values(RequestStatusEnum).find(
+      value => value === status,
+    );
+    if (!requestStatus) {
+      throw new BadRequestException(`Invalid request status: ${status}.`);
+    }
+
+    const request = await this.requestRepository.findOne({
+      where: { id: requestId },
+    });
+    if (!request) {
+      throw new NotFoundException(`Request with id ${requestId} not found.`);
+    }
+
+    request.status = requestStatus;
+    return this.requestRepository.save(request);
   }
 
   /**
@@ -135,94 +173,62 @@ export class RequestService {
     }
   }
 
+  private async getDistinctRequestOptions(
+    field: RequestOptionField,
+  ): Promise<string[]> {
+    const query = this.requestRepository
+      .createQueryBuilder('request')
+      .select(`request.${field}`, 'value')
+      .distinct(true)
+      .where(`request.${field} IS NOT NULL`);
+    if (field !== 'status') {
+      query.andWhere(`TRIM(request.${field}) <> ''`);
+    }
+
+    const rows = await query
+      .orderBy(`request.${field}`, 'ASC')
+      .getRawMany<{ value: string }>();
+
+    return rows.map(row => row.value);
+  }
+
   // //get all categories
   async getRequestCategories(): Promise<RequestCategoriesType | null> {
-    const categories = await this.requestRepository
-      .createQueryBuilder()
-      .select('category')
-      .distinct(true)
-      .getRawMany();
-
-    const categoryNames = categories.map(category => category.category);
+    const categories = await this.getDistinctRequestOptions('category');
 
     return {
-      categories: categoryNames.filter(x => x !== null),
-      totalCount: categoryNames.length,
+      categories,
+      totalCount: categories.length,
     };
   }
 
   //get all countries
   async getRequestCountries(): Promise<RequestCountriesType | null> {
-    const locations: any = await this.requestRepository
-      .createQueryBuilder()
-      .select('location')
-      .distinct(true)
-      .getRawMany();
-
-    let locationNames = [];
-
-    locationNames = locations.map(location => {
-      if (location.country !== null || location.country !== undefined) {
-        return location.country;
-      } else {
-        return;
-      }
-    });
+    const countries = await this.getDistinctRequestOptions('location');
 
     return {
-      countries: locationNames.filter(x => x !== null),
-      totalCount: locationNames.length,
+      countries,
+      totalCount: countries.length,
     };
   }
 
-  //get all countries
+  //get all platforms
   async getRequestPlatforms(): Promise<RequestPlatformsType | null> {
-    const locations: any = await this.requestRepository
-      .createQueryBuilder()
-      .select('platform')
-      .distinct(true)
-      .getRawMany();
-
-    let locationNames = [];
-
-    // console.log('This is it', locations.length);
-
-    locationNames = locations.map(location => {
-      if (location.platform !== null || location.platform !== undefined) {
-        return location.platform;
-      } else {
-        return;
-      }
-    });
+    const platforms = await this.getDistinctRequestOptions('platform');
 
     return {
-      platforms: locationNames.filter(x => x !== null),
-      totalCount: locationNames.length,
+      platforms,
+      totalCount: platforms.length,
     };
   }
-  //get all countries
+
+  //get all statuses
   async getRequestStatuses(): Promise<RequestStatusType | null> {
-    const locations: any = await this.requestRepository
-      .createQueryBuilder()
-      .select('platform')
-      .distinct(true)
-      .getRawMany();
-
-    let locationNames = [];
-
-    // console.log('This is it', locations.length);
-
-    locationNames = locations.map(location => {
-      if (location.status !== null || location.status !== undefined) {
-        return location.status;
-      } else {
-        return;
-      }
-    });
+    const statuses = await this.getDistinctRequestOptions('status');
 
     return {
-      statuses: locationNames.filter(x => x !== null),
-      totalCount: locationNames.length,
+      statuses,
+      totalCount: statuses.length,
     };
   }
 }
